@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.env
+.DS_Store
+develop/frontend/node_modules/
+develop/frontend/dist/
+develop/desktop/target/
+develop/desktop/gen/schemas/
+develop/desktop/node_modules/
+# PyInstaller 產物：26 MB 的執行檔，每次打包都會重生
+develop/desktop/bin/
+
+# 執行期產物：session 資料庫與 agent 的工作區。兩者都是**機器本地**的東西，
+# 而且 workspace 裡是 agent 寫的檔案，不該進版本控制。
+develop/state/
+develop/workspace/

@@ -1,0 +1,34 @@
+# harness-core 依賴。Python 3.11。
+# 核心（harness_core/core/）刻意是零依賴的純標準函式庫。
+
+# ── 接縫與資料型別 ──
+pydantic>=2.6              # 資料型別 + 驗證
+httpx>=0.27                # 呼叫 LLM API（async）
+
+# ── 憑證保管 ──
+# Fernet（AES-128-CBC + HMAC）。自己刻對稱加密比多一個成熟依賴糟得多。
+# ⚠️ 它防的是「檔案外流」，不是「整台機器被入侵」——金鑰檔就在旁邊。見 secrets/file.py
+cryptography>=42.0
+
+# ── Skill ──
+# SKILL.md 的 YAML frontmatter。**不自己剖析**：skill 從網路上來，格式不由我們控制，
+# 描述裡出現一個冒號或引號，手刻的剖析器就默默讀錯。
+pyyaml>=6.0
+
+# ── 持久化 ──
+# 只用 Core（不用 ORM）。同步 API + asyncio.to_thread——存取樣態是「批次刷」不是高並行，
+# 用非同步驅動（aiosqlite）只是多一個依賴，換不到東西。之後換 Postgres 只需加 psycopg。
+sqlalchemy>=2.0
+
+# ── Web 層 ──
+fastapi>=0.110
+uvicorn[standard]>=0.29
+
+# ── 桌面版打包 ──
+# 把後端打成單一執行檔給 Tauri 當 sidecar。⚠️ 資料檔（內建技能、前端 dist）要在
+# desktop/backend.spec 裡明講，PyInstaller 只追 import。
+pyinstaller>=6.0
+
+# ── 開發 ──
+pytest>=8.0
+pytest-asyncio>=0.23

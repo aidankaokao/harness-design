@@ -1,0 +1,106 @@
+"""核心 spine：不可替換的部分。
+
+``core`` 不 import ``seams`` / ``plugins`` / ``app``——依賴只能往上游走。
+"""
+
+from .context import Context, PluginError, Service, ServiceNotFound, plugin
+from .conversation import (
+    FinishChunk,
+    FinishReason,
+    LlmError,
+    LlmFailure,
+    LlmRequest,
+    MessageAssembler,
+    StreamChunk,
+    TextDelta,
+    ThinkingDelta,
+    ToolCallDelta,
+    ToolSchema,
+    UsageChunk,
+    chunk_from_json,
+)
+from .disposable import Disposer, DisposerBag, once, run_disposer
+from .events import EventBus, Listener
+from .ids import CallId, MessageId, SessionId
+from .json_value import JsonValue, NotJsonError, snapshot_json
+from .message import (
+    AssistantMessage,
+    ContentBlock,
+    Message,
+    MessageSource,
+    TextBlock,
+    ThinkingBlock,
+    TokenUsage,
+    ToolResultBlock,
+    ToolUseBlock,
+    UserMessage,
+    register_content_block,
+    text_message,
+)
+from .session import (
+    ReplaceOp,
+    Session,
+    SessionError,
+    SessionEvent,
+    SessionHeader,
+    SessionStore,
+    SurfaceError,
+    SurfaceOp,
+    TurnEndReason,
+)
+from .session.types import register_event_type
+
+__all__ = [
+    "AssistantMessage",
+    "CallId",
+    "ContentBlock",
+    "Context",
+    "Disposer",
+    "DisposerBag",
+    "EventBus",
+    "FinishChunk",
+    "FinishReason",
+    "JsonValue",
+    "Listener",
+    "LlmError",
+    "LlmFailure",
+    "LlmRequest",
+    "Message",
+    "MessageAssembler",
+    "MessageId",
+    "MessageSource",
+    "NotJsonError",
+    "PluginError",
+    "ReplaceOp",
+    "Service",
+    "ServiceNotFound",
+    "Session",
+    "SessionError",
+    "SessionEvent",
+    "SessionHeader",
+    "SessionId",
+    "SessionStore",
+    "StreamChunk",
+    "SurfaceError",
+    "SurfaceOp",
+    "TextBlock",
+    "TextDelta",
+    "ThinkingBlock",
+    "ThinkingDelta",
+    "TokenUsage",
+    "ToolCallDelta",
+    "ToolResultBlock",
+    "ToolSchema",
+    "ToolUseBlock",
+    "TurnEndReason",
+    "UsageChunk",
+    "UserMessage",
+    "chunk_from_json",
+    "once",
+    "plugin",
+    "register_content_block",
+    "register_event_type",
+    "run_disposer",
+    "snapshot_json",
+    "text_message",
+]

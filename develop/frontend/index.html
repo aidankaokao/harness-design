@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>harness</title>
+    <script>
+      // 在 React 掛載**之前**決定主題。放到 JS bundle 裡就太晚了——深色使用者會先
+      // 被閃一下白畫面。⚠️ 鍵名與 src/stores/theme.ts 共用，改一邊要改兩邊。
+      try {
+        var t = localStorage.getItem("harness-theme");
+        if (t !== "light" && t !== "dark") {
+          t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.dataset.theme = t;
+        var p = localStorage.getItem("harness-palette");
+        document.documentElement.dataset.palette =
+          ["wave", "ember", "forest", "ocean", "rose", "slate"].indexOf(p) >= 0
+            ? p
+            : "wave";
+      } catch (e) {
+        document.documentElement.dataset.theme = "light";
+        document.documentElement.dataset.palette = "wave";
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

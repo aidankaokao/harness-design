@@ -1,0 +1,20 @@
+[package]
+name = "harness-desktop"
+version = "0.1.0"
+edition = "2021"
+description = "harness 的桌面外殼"
+# 這個 crate 只做一件事：管後端的生老病死，然後開一個視窗指過去。
+# 業務邏輯一行都不該長在這裡——它長在 Python 那邊，而那邊三個平台共用。
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# devtools：**開發時一定要**。UI 出問題時沒有 inspector 等於盲修。
+# 它只影響 debug build，release 不會帶進去。
+tauri = { version = "2", features = ["devtools"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

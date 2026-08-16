@@ -1,0 +1,528 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Glass Wave 設計 token。
+ *
+ * **深淺色只差在這一段變數。** 元件不寫死顏色、不用 `dark:` 變體——換的是 :root 上
+ * 的一組值，所有東西自動跟著換。代價是元件裡不准出現 `bg-white`：白色在深色模式下
+ * 會變成一塊刺眼的亮斑。要「浮在玻璃上的一層」就用 `--surface`。
+ *
+ * `data-theme` 由 index.html 的 inline script 在首次繪製前寫上，避免閃一下白畫面。
+ */
+:root {
+  --background: 0 0% 100%;
+  --foreground: 215 60% 15%;
+  --card: 0 0% 100%;
+  --primary: 221 83% 53%;
+  --primary-foreground: 0 0% 100%;
+  /* 漸層的另一端。使用者氣泡與 agent 頭像都用「主色 → 這個」，畫面才不會只有單一藍。 */
+  --primary-2: 266 84% 60%;
+  --secondary: 214 32% 93%;
+  --muted: 214 32% 93%;
+  --muted-foreground: 215 16% 47%;
+  --accent: 214 40% 94%;
+  --destructive: 0 68% 55%;
+  --border: 214 32% 88%;
+  --input: 214 32% 86%;
+  --ring: 221 83% 53%;
+  --radius: 0.875rem;
+  --success: 152 56% 42%;
+  --warning: 38 92% 45%;
+  --sidebar-border: 214 32% 88%;
+  /* 疊在玻璃上的一層（側邊欄選中項、狀態藥丸、程式碼區塊）。淺色是白，深色是比
+     面板更亮的石板色——概念是「比底下那層更靠近你」，不是「白色」。 */
+  --surface: 0 0% 100%;
+
+  --wave-bg: linear-gradient(135deg, #dbe6ff 0%, #e6dcff 50%, #dcf2ff 100%);
+  --blob-1: rgba(147, 197, 253, 0.9);
+  --blob-2: rgba(196, 181, 253, 0.9);
+  --blob-3: rgba(110, 231, 183, 0.9);
+  --blob-opacity: 0.45;
+  --blob-blur: 64px;
+  --blob-blend: multiply;
+
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(15, 23, 42, 0.1);
+  --glass-shadow: 0 6px 24px rgba(15, 23, 42, 0.1);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  /* 懸浮元件（側邊欄、輸入框）。跟 --radius 分開，因為它們要比對話裡的小卡片更圓。 */
+  --radius-float: 1.25rem;
+  /* 三層陰影：貼身的接觸陰影 + 中距離 + 遠處的大範圍散射。
+     單層陰影看起來是「貼了個灰邊」，疊三層才像真的離開了背景。 */
+  --float-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 8px 20px -6px rgba(15, 23, 42, 0.14),
+    0 24px 48px -16px rgba(15, 23, 42, 0.2);
+}
+
+:root[data-theme="dark"] {
+  --background: 222 47% 11%;
+  --foreground: 213 31% 91%;
+  --card: 222 40% 16%;
+  /* 主色調亮：深底上的 53% 藍會糊掉，65% 才跳得出來。 */
+  --primary: 217 91% 66%;
+  --primary-foreground: 222 47% 11%;
+  --primary-2: 266 85% 74%;
+  --secondary: 217 33% 20%;
+  --muted: 217 33% 21%;
+  --muted-foreground: 215 20% 68%;
+  --accent: 217 33% 24%;
+  --destructive: 0 72% 62%;
+  --border: 217 33% 26%;
+  --input: 217 33% 32%;
+  --ring: 217 91% 66%;
+  --success: 152 50% 55%;
+  --warning: 38 92% 62%;
+  --sidebar-border: 217 33% 26%;
+  --surface: 217 33% 27%;
+
+  --wave-bg: linear-gradient(135deg, #0b1120 0%, #150f2b 50%, #071822 100%);
+  --blob-1: rgba(59, 130, 246, 0.85);
+  --blob-2: rgba(139, 92, 246, 0.85);
+  --blob-3: rgba(16, 185, 129, 0.7);
+  --blob-opacity: 0.34;
+  /* multiply 在暗底上會把光暈壓成全黑——深色模式要 screen，光才會是「加上去」的。 */
+  --blob-blend: screen;
+
+  --glass-bg: rgba(23, 33, 54, 0.66);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  /* 亮邊改成極淡的白：深色玻璃靠頂端這道細光才看得出是一片有厚度的板子。 */
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --float-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 8px 20px -6px rgba(0, 0, 0, 0.5),
+    0 24px 48px -16px rgba(0, 0, 0, 0.6);
+}
+
+/*
+ * ── 色盤 ───────────────────────────────────────────────────────────────
+ *
+ * **色盤跟深淺色是兩個獨立的軸。** `data-theme` 決定明暗，`data-palette` 決定色相，
+ * 兩者相乘。上面的 :root 就是預設色盤（wave），所以 `[data-palette="wave"]` 不需要
+ * 任何規則。
+ *
+ * 每個色盤只覆寫**真的會變的那些**——`--success` / `--warning` / `--destructive`
+ * 是語意色（成功就是綠、危險就是紅），跨色盤保持不變，否則「紅色代表危險」這個
+ * 共識會被色盤打壞。
+ *
+ * 深色區塊一律排在淺色之後：特異性相同時後面的贏。
+ */
+
+/* Ember：暖橘 → 玫瑰 */
+:root[data-palette="ember"] {
+  --foreground: 20 45% 14%;
+  --primary: 22 88% 48%;
+  --primary-2: 348 78% 55%;
+  --ring: 22 88% 48%;
+  --secondary: 24 40% 93%;
+  --muted: 24 40% 93%;
+  --muted-foreground: 20 20% 45%;
+  --accent: 24 45% 94%;
+  --border: 24 32% 88%;
+  --input: 24 32% 86%;
+  --sidebar-border: 24 32% 88%;
+  --wave-bg: linear-gradient(135deg, #ffe8d6 0%, #ffdfe4 50%, #fff3d6 100%);
+  --blob-1: rgba(251, 146, 60, 0.9);
+  --blob-2: rgba(244, 114, 182, 0.9);
+  --blob-3: rgba(250, 204, 21, 0.9);
+}
+
+/* Forest：森綠 → 萊姆 */
+:root[data-palette="forest"] {
+  --foreground: 155 40% 13%;
+  --primary: 158 64% 32%;
+  --primary-2: 88 55% 40%;
+  --ring: 158 64% 32%;
+  --secondary: 150 30% 92%;
+  --muted: 150 30% 92%;
+  --muted-foreground: 155 15% 42%;
+  --accent: 150 35% 93%;
+  --border: 150 25% 86%;
+  --input: 150 25% 84%;
+  --sidebar-border: 150 25% 86%;
+  --wave-bg: linear-gradient(135deg, #d8f3e3 0%, #e6f5d0 50%, #d2f0ec 100%);
+  --blob-1: rgba(52, 211, 153, 0.9);
+  --blob-2: rgba(163, 230, 53, 0.9);
+  --blob-3: rgba(45, 212, 191, 0.9);
+}
+
+/* Ocean：青 → 深藍 */
+:root[data-palette="ocean"] {
+  --foreground: 200 55% 14%;
+  --primary: 192 82% 38%;
+  --primary-2: 222 74% 52%;
+  --ring: 192 82% 38%;
+  --secondary: 195 35% 92%;
+  --muted: 195 35% 92%;
+  --muted-foreground: 200 18% 44%;
+  --accent: 195 40% 93%;
+  --border: 195 28% 86%;
+  --input: 195 28% 84%;
+  --sidebar-border: 195 28% 86%;
+  --wave-bg: linear-gradient(135deg, #d3f0f7 0%, #d7e6ff 50%, #cef2ec 100%);
+  --blob-1: rgba(34, 211, 238, 0.9);
+  --blob-2: rgba(96, 165, 250, 0.9);
+  --blob-3: rgba(45, 212, 191, 0.9);
+}
+
+/* Rose：玫瑰 → 紫 */
+:root[data-palette="rose"] {
+  --foreground: 330 40% 15%;
+  --primary: 336 74% 50%;
+  --primary-2: 280 68% 56%;
+  --ring: 336 74% 50%;
+  --secondary: 330 35% 94%;
+  --muted: 330 35% 94%;
+  --muted-foreground: 330 14% 46%;
+  --accent: 330 40% 95%;
+  --border: 330 28% 89%;
+  --input: 330 28% 87%;
+  --sidebar-border: 330 28% 89%;
+  --wave-bg: linear-gradient(135deg, #ffdcec 0%, #ecdcff 50%, #ffe2e2 100%);
+  --blob-1: rgba(244, 114, 182, 0.9);
+  --blob-2: rgba(192, 132, 252, 0.9);
+  --blob-3: rgba(251, 146, 190, 0.9);
+}
+
+/* Slate：低彩度中性。給不想被顏色打擾的時候。 */
+:root[data-palette="slate"] {
+  --foreground: 215 30% 16%;
+  --primary: 215 30% 34%;
+  --primary-2: 215 16% 52%;
+  --ring: 215 30% 34%;
+  --secondary: 215 18% 92%;
+  --muted: 215 18% 92%;
+  --muted-foreground: 215 12% 45%;
+  --accent: 215 20% 93%;
+  --border: 215 16% 87%;
+  --input: 215 16% 85%;
+  --sidebar-border: 215 16% 87%;
+  --wave-bg: linear-gradient(135deg, #e8ecf1 0%, #eceef2 50%, #e4e9ef 100%);
+  --blob-1: rgba(148, 163, 184, 0.9);
+  --blob-2: rgba(203, 213, 225, 0.9);
+  --blob-3: rgba(161, 170, 186, 0.9);
+}
+
+/* ── 色盤 × 深色 ──────────────────────────────────────────────────────── */
+
+:root[data-palette="ember"][data-theme="dark"] {
+  --background: 20 35% 10%;
+  --foreground: 25 25% 91%;
+  --card: 20 30% 15%;
+  --primary: 26 92% 62%;
+  --primary-2: 348 82% 68%;
+  --primary-foreground: 20 35% 10%;
+  --ring: 26 92% 62%;
+  --secondary: 20 22% 20%;
+  --muted: 20 22% 21%;
+  --muted-foreground: 25 15% 66%;
+  --accent: 20 22% 24%;
+  --border: 20 20% 26%;
+  --input: 20 20% 32%;
+  --sidebar-border: 20 20% 26%;
+  --surface: 20 20% 27%;
+  --wave-bg: linear-gradient(135deg, #1c110a 0%, #26101a 50%, #1f1608 100%);
+  --blob-1: rgba(251, 146, 60, 0.85);
+  --blob-2: rgba(244, 114, 182, 0.85);
+  --blob-3: rgba(250, 204, 21, 0.7);
+  --glass-bg: rgba(48, 32, 24, 0.66);
+}
+
+:root[data-palette="forest"][data-theme="dark"] {
+  --background: 155 32% 9%;
+  --foreground: 150 20% 90%;
+  --primary: 158 60% 50%;
+  --primary-2: 88 52% 52%;
+  --primary-foreground: 155 32% 9%;
+  --card: 155 26% 14%;
+  --ring: 158 60% 50%;
+  --secondary: 155 20% 19%;
+  --muted: 155 20% 20%;
+  --muted-foreground: 150 12% 65%;
+  --accent: 155 20% 23%;
+  --border: 155 18% 25%;
+  --input: 155 18% 31%;
+  --sidebar-border: 155 18% 25%;
+  --surface: 155 18% 26%;
+  --wave-bg: linear-gradient(135deg, #08190f 0%, #10200c 50%, #061a18 100%);
+  --blob-1: rgba(52, 211, 153, 0.85);
+  --blob-2: rgba(163, 230, 53, 0.75);
+  --blob-3: rgba(45, 212, 191, 0.8);
+  --glass-bg: rgba(24, 44, 34, 0.66);
+}
+
+:root[data-palette="ocean"][data-theme="dark"] {
+  --background: 200 45% 9%;
+  --foreground: 195 22% 91%;
+  --primary: 190 80% 52%;
+  --primary-2: 222 80% 66%;
+  --primary-foreground: 200 45% 9%;
+  --card: 200 38% 14%;
+  --ring: 190 80% 52%;
+  --secondary: 200 26% 19%;
+  --muted: 200 26% 20%;
+  --muted-foreground: 195 14% 66%;
+  --accent: 200 26% 23%;
+  --border: 200 22% 25%;
+  --input: 200 22% 31%;
+  --sidebar-border: 200 22% 25%;
+  --surface: 200 22% 26%;
+  --wave-bg: linear-gradient(135deg, #061820 0%, #0a1526 50%, #04191c 100%);
+  --blob-1: rgba(34, 211, 238, 0.85);
+  --blob-2: rgba(96, 165, 250, 0.85);
+  --blob-3: rgba(45, 212, 191, 0.8);
+  --glass-bg: rgba(20, 42, 54, 0.66);
+}
+
+:root[data-palette="rose"][data-theme="dark"] {
+  --background: 330 30% 10%;
+  --foreground: 330 18% 92%;
+  --primary: 338 80% 66%;
+  --primary-2: 280 74% 70%;
+  --primary-foreground: 330 30% 10%;
+  --card: 330 24% 15%;
+  --ring: 338 80% 66%;
+  --secondary: 330 18% 20%;
+  --muted: 330 18% 21%;
+  --muted-foreground: 330 12% 67%;
+  --accent: 330 18% 24%;
+  --border: 330 16% 26%;
+  --input: 330 16% 32%;
+  --sidebar-border: 330 16% 26%;
+  --surface: 330 16% 27%;
+  --wave-bg: linear-gradient(135deg, #1f0c17 0%, #170c22 50%, #200d13 100%);
+  --blob-1: rgba(244, 114, 182, 0.85);
+  --blob-2: rgba(192, 132, 252, 0.85);
+  --blob-3: rgba(251, 146, 190, 0.75);
+  --glass-bg: rgba(52, 28, 43, 0.66);
+}
+
+:root[data-palette="slate"][data-theme="dark"] {
+  --background: 215 22% 11%;
+  --foreground: 215 16% 90%;
+  --primary: 215 25% 68%;
+  --primary-2: 215 14% 55%;
+  --primary-foreground: 215 22% 11%;
+  --card: 215 18% 16%;
+  --ring: 215 25% 68%;
+  --secondary: 215 14% 21%;
+  --muted: 215 14% 22%;
+  --muted-foreground: 215 10% 65%;
+  --accent: 215 14% 25%;
+  --border: 215 12% 27%;
+  --input: 215 12% 33%;
+  --sidebar-border: 215 12% 27%;
+  --surface: 215 12% 28%;
+  --wave-bg: linear-gradient(135deg, #12161c 0%, #14181e 50%, #10141a 100%);
+  --blob-1: rgba(148, 163, 184, 0.7);
+  --blob-2: rgba(203, 213, 225, 0.55);
+  --blob-3: rgba(161, 170, 186, 0.65);
+  --glass-bg: rgba(38, 44, 54, 0.66);
+}
+
+body {
+  color: hsl(var(--foreground));
+  background: var(--wave-bg);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  /* 切換時讓底色淡入，不要硬切。只加在 body，不做全域 transition（會拖慢捲動）。 */
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* 讓原生元件（捲軸、textarea 游標、autofill）跟著主題走。少了這行，深色模式的
+   捲軸會是亮灰色的一條。 */
+:root {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer components {
+  .glass-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    box-shadow: var(--glass-shadow), var(--glass-inset);
+  }
+  .glass-panel {
+    background: hsl(var(--background) / 0.72);
+    backdrop-filter: blur(16px) saturate(150%);
+  }
+  /* 懸浮卡片：側邊欄與輸入框用這個，跟背景之間留空隙、四角全圓、有離地陰影。
+     模糊比 .glass-card 重，因為捲動的內容會從輸入框底下經過——那層霧就是深度感。 */
+  .glass-float {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px) saturate(170%);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-float);
+    box-shadow: var(--float-shadow), var(--glass-inset);
+  }
+  .card-lift {
+    transition: transform 0.18s, box-shadow 0.18s;
+  }
+  .card-lift:hover {
+    transform: translateY(-2px);
+  }
+  /* 開發者選單的泡泡：從橢圓底下長出來。逐顆延遲由 inline style 給。
+     opacity 從 0 起跳 + backwards：延遲期間要是可見的，就會先閃一下再動。 */
+  .dev-bubble {
+    animation: dev-bubble-in 0.22s ease-out backwards;
+  }
+  @keyframes dev-bubble-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.94);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+  /* 側邊欄圓角之後，拉桿要從上下端縮進來，否則會被圓角切掉一截。 */
+  .sidebar-resizer {
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    right: 2px;
+    width: 5px;
+    border-radius: 9999px;
+    cursor: col-resize;
+    background: transparent;
+    transition: background 0.15s;
+  }
+  .sidebar-resizer:hover,
+  .sidebar-resizer[data-dragging="true"] {
+    background: hsl(var(--primary) / 0.4);
+  }
+}
+
+/* 色票圓形：直接呈現色盤本身，不用文字說明。
+   顏色**只寫在這裡**——讓 TS 再抄一份就會有兩個真相，改一邊忘一邊。 */
+.palette-swatch {
+  background: linear-gradient(135deg, #2563eb 0%, #8b5cf6 55%, #38bdf8 100%);
+}
+.palette-swatch[data-palette="ember"] {
+  background: linear-gradient(135deg, #ea580c 0%, #ec4899 55%, #facc15 100%);
+}
+.palette-swatch[data-palette="forest"] {
+  background: linear-gradient(135deg, #1e8a5f 0%, #84cc16 55%, #2dd4bf 100%);
+}
+.palette-swatch[data-palette="ocean"] {
+  background: linear-gradient(135deg, #0e7490 0%, #3b82f6 55%, #2dd4bf 100%);
+}
+.palette-swatch[data-palette="rose"] {
+  background: linear-gradient(135deg, #db2777 0%, #a855f7 55%, #fb7185 100%);
+}
+.palette-swatch[data-palette="slate"] {
+  background: linear-gradient(135deg, #3f4c60 0%, #94a3b8 55%, #cbd5e1 100%);
+}
+
+/* 標題散入：每個字從模糊、偏移、透明的狀態落定。
+   由 ScatterText 逐字設定 animation-delay 造出「一個一個浮現」的感覺。 */
+.scatter-char {
+  display: inline-block;
+  white-space: pre;
+  animation: scatter-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes scatter-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    /* 每個字的位移方向不同，看起來才像「散開的點聚攏」而不是整排滑進來。
+       CSS 沒有隨機，所以方向由 ScatterText 用 index 算好寫進 --dx / --dy。 */
+    transform: translate(var(--dx, 0), var(--dy, 6px)) scale(0.82);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scatter-char {
+    animation: none;
+  }
+}
+
+/* 飄移光暈：三顆 radial-gradient，緩慢移動製造「活的」淡彩背景。 */
+.blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(var(--blob-blur));
+  mix-blend-mode: var(--blob-blend);
+  opacity: var(--blob-opacity);
+}
+.blob-1 {
+  width: 46vw;
+  height: 46vw;
+  left: -8vw;
+  top: -10vh;
+  background: radial-gradient(circle, var(--blob-1) 0%, transparent 70%);
+  animation: drift-1 18s ease-in-out infinite alternate;
+}
+.blob-2 {
+  width: 40vw;
+  height: 40vw;
+  right: -6vw;
+  top: 8vh;
+  background: radial-gradient(circle, var(--blob-2) 0%, transparent 70%);
+  animation: drift-2 22s ease-in-out infinite alternate;
+}
+.blob-3 {
+  width: 34vw;
+  height: 34vw;
+  left: 28vw;
+  bottom: -14vh;
+  background: radial-gradient(circle, var(--blob-3) 0%, transparent 70%);
+  animation: drift-3 13s ease-in-out infinite alternate;
+}
+@keyframes drift-1 {
+  to {
+    transform: translate(6vw, 8vh) scale(1.12);
+  }
+}
+@keyframes drift-2 {
+  to {
+    transform: translate(-7vw, 6vh) scale(0.92);
+  }
+}
+@keyframes drift-3 {
+  to {
+    transform: translate(4vw, -7vh) scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blob {
+    animation: none;
+  }
+}
+
+/* 細捲軸 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.25) transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.25);
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
